@@ -1,0 +1,18 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: pickup-service
+  datasource:
+    url: ${PICKUP_DB_URL:jdbc:h2:mem:pickupdb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}
+    username: ${PICKUP_DB_USERNAME:sa}
+    password: ${PICKUP_DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

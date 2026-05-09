@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: smart-waste-postgres
+    environment:
+      POSTGRES_USER: smartwaste
+      POSTGRES_PASSWORD: smartwaste
+      POSTGRES_DB: smartwaste
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docs/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: user-service
+    environment:
+      USER_DB_URL: jdbc:postgresql://postgres:5432/smartwaste
+      USER_DB_USERNAME: smartwaste
+      USER_DB_PASSWORD: smartwaste
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+
+  pickup-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: pickup-service
+    environment:
+      PICKUP_DB_URL: jdbc:postgresql://postgres:5432/smartwaste
+      PICKUP_DB_USERNAME: smartwaste
+      PICKUP_DB_PASSWORD: smartwaste
+    ports:
+      - "8082:8082"
+    depends_on:
+      - postgres
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: notification-service
+    environment:
+      NOTIFICATION_DB_URL: jdbc:postgresql://postgres:5432/smartwaste
+      NOTIFICATION_DB_USERNAME: smartwaste
+      NOTIFICATION_DB_PASSWORD: smartwaste
+    ports:
+      - "8083:8083"
+    depends_on:
+      - postgres
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: analytics-service
+    environment:
+      PICKUP_SERVICE_URL: http://pickup-service:8082
+    ports:
+      - "8084:8084"
+    depends_on:
+      - pickup-service
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: api-gateway
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+      PICKUP_SERVICE_URL: http://pickup-service:8082
+      NOTIFICATION_SERVICE_URL: http://notification-service:8083
+      ANALYTICS_SERVICE_URL: http://analytics-service:8084
+    ports:
+      - "8080:8080"
+    depends_on:
+      - user-service
+      - pickup-service
+      - notification-service
+      - analytics-service
+
+volumes:
+  postgres-data:
